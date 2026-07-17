@@ -111,7 +111,8 @@ the requested format. Prefer it over hand-running filters.
 
 ## Running the batch scan
 
-Use the **venv interpreter** (see the path table above) so the flash and blur
+Run with the **venv interpreter** (`<SKILL_DIR>/.venv/bin/python` on macOS/Linux,
+`<SKILL_DIR>\.venv\Scripts\python.exe` on Windows) so the flash and blur
 detectors are active. Fall back to the system Python (`python3` on macOS/Linux,
 `py` or `python` on Windows) only if the venv isn't set up — the two optional
 checks are skipped, everything else still runs.
@@ -119,15 +120,20 @@ checks are skipped, everything else still runs.
 ```bash
 # macOS / Linux, enhanced (recommended):
 <SKILL_DIR>/.venv/bin/python <SKILL_DIR>/scripts/qc-scan.py VIDEO [VIDEO ...] \
-  [--format md|csv|json|txt] [--output PATH]
+  [--format md|csv|json|txt] [--output PATH] [--jobs N]
 ```
 ```powershell
 # Windows, enhanced (recommended):
 <SKILL_DIR>\.venv\Scripts\python.exe <SKILL_DIR>\scripts\qc-scan.py VIDEO [VIDEO ...] `
-  [--format md|csv|json|txt] [--output PATH]
+  [--format md|csv|json|txt] [--output PATH] [--jobs N]
 ```
 
 - Multiple files: pass them all; each is scanned and reported independently.
+- **Parallelism:** files are scanned concurrently — `--jobs N` sets how many at
+  once (default: half the CPU cores). For a big batch this is a large speedup;
+  report order always follows input order regardless of finish order. Since each
+  file's own detectors are already multi-threaded, going much past half the cores
+  oversubscribes the CPU and stops helping.
 - Default `--format md`; default output `qc-report.<ext>` in the current
   directory. Honor any format/path the user requested.
 - Detection only — the script never modifies the source files.

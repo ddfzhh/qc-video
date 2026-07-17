@@ -24,9 +24,11 @@ Notes:
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 # Optional enhanced detectors. The core scan runs on ffmpeg + stdlib alone; these
@@ -481,6 +483,10 @@ def main():
     ap.add_argument("--format", choices=list(WRITERS), default="md",
                     help="output format (default: md)")
     ap.add_argument("--output", help="output file path (default: qc-report.<ext>)")
+    ap.add_argument("--jobs", "-j", type=int, default=0,
+                    help="scan this many files in parallel (default: half the CPU "
+                         "cores). Each file still runs its detectors internally; "
+                         "this parallelises across files.")
     args = ap.parse_args()
 
     missing = [v for v in args.videos if not Path(v).is_file()]
@@ -499,11 +505,35 @@ def main():
               + "\n      run the setup script and use the venv interpreter to enable them.",
               file=sys.stderr)
 
-    results = []
-    for v in args.videos:
-        print(f"scanning: {v}", file=sys.stderr)
-        info, findings = scan_file(v)
-        results.append((v, findings, info))
+    # Files are independent, so scan several at once. Each worker still runs its
+    # own ffmpeg passes (which are themselves multi-threaded), so the default
+    # caps at half the cores to avoid oversubscribing the CPU.
+    jobs = args.jobs if args.jobs > 0 else max(1, (os.cpu_count() or 2) // 2)
+    jobs = min(jobs, len(args.videos))
+    n = len(args.videos)
+    results = [None] * n
+
+    if jobs <= 1:
+        for i, v in enumerate(args.videos):
+            print(f"[{i + 1}/{n}] scanning: {Path(v).name}", file=sys.stderr)
+            info, findings = scan_file(v)
+            results[i] = (v, findings, info)
+    else:
+        print(f"scanning {n} files, {jobs} in parallel...", file=sys.stderr)
+        with ProcessPoolExecutor(max_workers=jobs) as ex:
+            futs = {ex.submit(scan_file, v): (i, v) for i, v in enumerate(args.videos)}
+            done = 0
+            for fut in as_completed(futs):
+                i, v = futs[fut]
+                done += 1
+                try:
+                    info, findings = fut.result()
+                except Exception as e:  # keep the batch alive if one file fails
+                    info = {"fps": 0.0, "duration": 0.0, "width": 0, "height": 0,
+                            "vcodec": "?", "acodec": None, "has_audio": False}
+                    findings = [finding(v, None, 0.0, "High", "Scan error", str(e)[:160])]
+                results[i] = (v, findings, info)
+                print(f"[{done}/{n}] done: {Path(v).name}", file=sys.stderr)
 
     out_path = Path(args.output) if args.output else Path(f"qc-report.{args.format}")
     WRITERS[args.format](results, out_path)
