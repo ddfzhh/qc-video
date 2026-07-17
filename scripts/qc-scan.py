@@ -110,6 +110,13 @@ def to_tc(seconds, fps):
     return f"{h:02d}:{m:02d}:{s:02d}:{ff:02d}"
 
 
+def fmt_duration(seconds):
+    """Human-readable H:MM:SS (or M:SS under an hour)."""
+    s = int(round(seconds))
+    h, m, sec = s // 3600, (s % 3600) // 60, s % 60
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
 def finding(video, seconds, fps, severity, issue, detail):
     return {
         "video": video,
@@ -405,10 +412,14 @@ def write_md(results, out_path):
     for path, findings, info in results:
         lines.append(f"## {Path(path).name}")
         lines.append("")
-        lines.append(f"**Source:** {info['width']}x{info['height']} "
-                     f"{info['fps']:.3f} fps {info['vcodec']}, "
-                     f"{info['duration']:.2f}s"
-                     + (f", audio {info['acodec']}" if info['has_audio'] else ", no audio"))
+        audio = f"{info['acodec']}" if info['has_audio'] else "none"
+        lines.append(
+            f"- **Resolution:** {info['width']}×{info['height']}\n"
+            f"- **Frame rate:** {info['fps']:.3f} fps\n"
+            f"- **Duration:** {fmt_duration(info['duration'])} "
+            f"({info['duration']:.2f}s)\n"
+            f"- **Video codec:** {info['vcodec']}  ·  **Audio:** {audio}"
+        )
         lines.append("")
         if not findings:
             lines.append("_No issues detected._")
