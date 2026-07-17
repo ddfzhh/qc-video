@@ -89,16 +89,6 @@ powershell -ExecutionPolicy Bypass -File <SKILL_DIR>\scripts\setup.ps1
 Both verify `ffmpeg`/`ffprobe`, create `.venv/` at the skill root, and install
 `requirements.txt` (numpy, opencv-python).
 
-### Path conventions
-
-`<SKILL_DIR>` is this skill's folder and the **venv interpreter** differs by OS —
-substitute accordingly in the commands below:
-
-| | `<SKILL_DIR>` | venv Python |
-|-|---------------|-------------|
-| macOS / Linux | `~/.claude/skills/qc-video` | `<SKILL_DIR>/.venv/bin/python` |
-| Windows | `%USERPROFILE%\.claude\skills\qc-video` | `<SKILL_DIR>\.venv\Scripts\python.exe` |
-
 ## Workflow
 
 The bundled batch scanner does the heavy lifting — probing each file, running
