@@ -1,0 +1,15 @@
+# Python virtual environment (machine-specific, rebuilt via scripts/setup.*)
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Generated QC reports / test artifacts
+qc-report.*
+*.qctools.*
+
+# OS cruft
+.DS_Store
+Thumbs.db

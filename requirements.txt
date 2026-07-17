@@ -1,0 +1,15 @@
+# Python packages for qc-video's OPTIONAL enhanced detectors.
+# The core scanner (qc-scan.py) runs on the Python standard library alone and
+# needs none of these — the real analysis engine is the ffmpeg/ffprobe system
+# binaries (see SKILL.md "Requirements"). These libraries only power detectors
+# that ffmpeg can't do well:
+#
+#   numpy         -> flash-frame / flicker analysis (luma time-series stats)
+#   opencv-python -> blur / out-of-focus detection (variance of Laplacian)
+#
+# If these aren't installed, qc-scan.py still runs and simply skips those two
+# checks (and says so). Install with scripts/setup.sh or:
+#   python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
+
+numpy>=1.24
+opencv-python>=4.8
